@@ -52,8 +52,9 @@ test('eleven safe public scenarios, >= five distinct curated questions each, UI 
     assert.ok(scenario.queries.length >= 5);
     assert.equal(scenario.queries.length, new Set(scenario.queries).size);
     assert.ok(scenario.description);
-    assert.equal(scenario.demoPresets.length, 4);
-    assert.equal(new Set(scenario.demoPresets.map(preset => preset.label)).size, 4);
+    // Curated presets ship only with a verified Live win (scripts/preset-tests.mjs), so a scenario may offer fewer than four.
+    assert.ok(scenario.demoPresets.length >= 1 && scenario.demoPresets.length <= 4);
+    assert.equal(new Set(scenario.demoPresets.map(preset => preset.label)).size, scenario.demoPresets.length);
     for (const preset of scenario.demoPresets) {
       if (scenario.id !== 'S11') assert.ok(scenario.queries.includes(preset.query));
       // S11 examples use a bundled image, or text only for text-to-image search.

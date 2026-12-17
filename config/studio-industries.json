@@ -502,39 +502,6 @@
       "why": "Hybrid's top 9 are all STURDY-Act dresser recalls, leaving the Reese's Law half unanswered in its top 3; agentic retrieval returns SIG SAUER's Reese's Law violation #1, a STURDY dresser #2 and Pella's Reese's Law patio doors #3."
      },
      {
-      "id": "RET-S07-02",
-      "label": "Which roller window shades violated the federal window covering standard, and which aerosol bug spray cans could burst and cut people?",
-      "hint": "Window covering rule + bursting aerosol cans",
-      "query": "Which roller window shades violated the federal window covering standard, and which aerosol bug spray cans could burst and cut people?",
-      "relevant": [
-       "RET-CPSC-25105",
-       "RET-CPSC-25128",
-       "RET-CPSC-25147",
-       "RET-CPSC-25151",
-       "RET-CPSC-25198",
-       "RET-CPSC-25230",
-       "RET-CPSC-25233",
-       "RET-CPSC-25234",
-       "RET-CPSC-23252"
-      ],
-      "relevantGroups": [
-       [
-        "RET-CPSC-25105",
-        "RET-CPSC-25128",
-        "RET-CPSC-25147",
-        "RET-CPSC-25151",
-        "RET-CPSC-25198",
-        "RET-CPSC-25230",
-        "RET-CPSC-25233",
-        "RET-CPSC-25234"
-       ],
-       [
-        "RET-CPSC-23252"
-       ]
-      ],
-      "why": "Hybrid's top 8 are roller-shade and roll-up blind recalls and the aerosol-can recall is only #9; agentic retrieval returns Maggie's Farm aerosol bed bug & flea killer cans #1 and LINKCOO and Shadeks roller shades #2-3."
-     },
-     {
       "id": "RET-S07-03",
       "label": "Which e-bikes were recalled for lithium-ion battery fires, and which kids' outfit had plastic cord tips that could pop off and choke a toddler?",
       "hint": "E-bike fires + kids' cord-tip choking",
@@ -1243,63 +1210,6 @@
        ]
       ],
       "why": "Hybrid's top 3 are all FDIC CDD guidance; agentic retrieval interleaves a complaint about a wallet blocked even after KYC documents were submitted (#1), the FDIC higher-risk customer due diligence section (#2) and a complaint about an account limited without explanation whose owner offers KYC documents (#3)."
-     },
-     {
-      "id": "FIN-S07-03",
-      "label": "What does the OCC expect banks to monitor in ACH activity, and what problems do consumers report when ACH payments are returned or blocked?",
-      "hint": "ACH oversight and returned payments",
-      "query": "What does the OCC expect banks to monitor in ACH activity, and what problems do consumers report when ACH payments are returned or blocked?",
-      "relevant": [
-       "FIN-OCC-CH-PAYSYS-2021-c021",
-       "FIN-OCC-CH-PAYSYS-2021-c022",
-       "FIN-OCC-CH-PAYSYS-2021-c023",
-       "FIN-OCC-CH-PAYSYS-2021-c128",
-       "FIN-OCC-CH-PAYSYS-2021-c129",
-       "FIN-OCC-CH-PAYSYS-2021-c130",
-       "FIN-OCC-CH-PAYSYS-2021-c131",
-       "FIN-OCC-CH-PAYSYS-2021-c132",
-       "FIN-OCC-CH-PAYSYS-2021-c133",
-       "FIN-OCC-CH-PAYSYS-2021-c134",
-       "FIN-OCC-CH-PAYSYS-2021-c135",
-       "FIN-OCC-CH-PAYSYS-2021-c136",
-       "FIN-OCC-CH-PAYSYS-2021-c137",
-       "FIN-OCC-CH-PAYSYS-2021-c138",
-       "FIN-OCC-CH-PAYSYS-2021-c139",
-       "FIN-FDIC-RMS-8-1-c116",
-       "FIN-FDIC-RMS-8-1-c117",
-       "FIN-CFPB-9596528",
-       "FIN-CFPB-20328910",
-       "FIN-CFPB-6019327",
-       "FIN-CFPB-5720599"
-      ],
-      "relevantGroups": [
-       [
-        "FIN-OCC-CH-PAYSYS-2021-c021",
-        "FIN-OCC-CH-PAYSYS-2021-c022",
-        "FIN-OCC-CH-PAYSYS-2021-c023",
-        "FIN-OCC-CH-PAYSYS-2021-c128",
-        "FIN-OCC-CH-PAYSYS-2021-c129",
-        "FIN-OCC-CH-PAYSYS-2021-c130",
-        "FIN-OCC-CH-PAYSYS-2021-c131",
-        "FIN-OCC-CH-PAYSYS-2021-c132",
-        "FIN-OCC-CH-PAYSYS-2021-c133",
-        "FIN-OCC-CH-PAYSYS-2021-c134",
-        "FIN-OCC-CH-PAYSYS-2021-c135",
-        "FIN-OCC-CH-PAYSYS-2021-c136",
-        "FIN-OCC-CH-PAYSYS-2021-c137",
-        "FIN-OCC-CH-PAYSYS-2021-c138",
-        "FIN-OCC-CH-PAYSYS-2021-c139",
-        "FIN-FDIC-RMS-8-1-c116",
-        "FIN-FDIC-RMS-8-1-c117"
-       ],
-       [
-        "FIN-CFPB-9596528",
-        "FIN-CFPB-20328910",
-        "FIN-CFPB-6019327",
-        "FIN-CFPB-5720599"
-       ]
-      ],
-      "why": "Hybrid's top 3 are all OCC ACH handbook sections; agentic retrieval covers both parts: the ACH mortgage payment returned despite sufficient funds (#1), OCC ACH examination procedures (#2) and a second consumer ACH complaint (blocked ACH pulls or a failed ACH transfer that froze the account, depending on the run) at #3."
      },
      {
       "id": "FIN-S07-04",
@@ -2065,46 +1975,6 @@
      }
     ],
     "S07": [
-     {
-      "id": "HC-S07-01",
-      "label": "Keytruda patient admitted only for anemia from immunotherapy: how is it sequenced, and when should Keytruda be withheld for immune-mediated adverse reactions?",
-      "hint": "Immunotherapy anemia: coding + label",
-      "query": "Keytruda patient admitted only for anemia from immunotherapy: how is it sequenced, and when should Keytruda be withheld for immune-mediated adverse reactions?",
-      "relevant": [
-       "HC-ICD10CM-FY2027-I-C-2-c002",
-       "HC-SPL-PEMBROLIZUMAB-097D166F-V19-c004",
-       "HC-SPL-PEMBROLIZUMAB-9333C79B-V229-c003"
-      ],
-      "relevantGroups": [
-       [
-        "HC-ICD10CM-FY2027-I-C-2-c002"
-       ],
-       [
-        "HC-SPL-PEMBROLIZUMAB-097D166F-V19-c004",
-        "HC-SPL-PEMBROLIZUMAB-9333C79B-V229-c003"
-       ]
-      ],
-      "why": "Hybrid's top 3 are only pembrolizumab label chunks (one superseded); agentic retrieval keeps the KEYTRUDA/KEYTRUDA QLEX 'withhold or permanently discontinue' guidance and adds ICD-10-CM FY 2027 I.C.2 (anemia from immunotherapy sequenced first, then T45.1X5-) at #3."
-     },
-     {
-      "id": "HC-S07-02",
-      "label": "For a patient admitted for pain control of bone metastases, can the pain code be principal, and what does the OxyContin label say about using it for severe persistent pain?",
-      "hint": "Cancer pain admission: coding + ER opioid label",
-      "query": "For a patient admitted for pain control of bone metastases, can the pain code be principal, and what does the OxyContin label say about using it for severe persistent pain?",
-      "relevant": [
-       "HC-ICD10CM-FY2027-I-C-6-c003",
-       "HC-SPL-OXYCODONE-BFDFE235-V44-c001"
-      ],
-      "relevantGroups": [
-       [
-        "HC-ICD10CM-FY2027-I-C-6-c003"
-       ],
-       [
-        "HC-SPL-OXYCODONE-BFDFE235-V44-c001"
-       ]
-      ],
-      "why": "Hybrid's top 3 are OxyContin label chunks (2026 and superseded 2016); agentic adds ICD-10-CM I.C.6 (G89.3 may be principal when the admission is for pain control) at #2 next to the current OxyContin indication at #3."
-     },
      {
       "id": "HC-S07-03",
       "label": "Under FY 2027 ICD-10-CM, how is an adverse effect of a correctly prescribed GLP-1 drug coded, and what does the Ozempic label say about acute pancreatitis?",
@@ -2874,67 +2744,6 @@
        ]
       ],
       "why": "Hybrid's top 3 are all OSHA 3120 lockout/tagout requirements (requirements only); agentic retrieval returns the 2024 Ohio auger-feeder jam amputation 'not locked out/tagged out' at #1 plus OSHA 3120 and 3170 Minor Servicing guidance, covering both parts of the question."
-     },
-     {
-      "id": "MFG-S07-02",
-      "label": "What point-of-operation safeguards does OSHA require on press brakes, and what amputations have press brake operators suffered?",
-      "hint": "Press brake safeguards + amputations",
-      "query": "What point-of-operation safeguards does OSHA require on press brakes, and what amputations have press brake operators suffered?",
-      "relevant": [
-       "MFG-OSHA-3170-l192",
-       "MFG-OSHA-3170-l193",
-       "MFG-OSHA-3170-l196",
-       "MFG-OSHA-3170-l197",
-       "MFG-ECFR-29CFR1910-212",
-       "MFG-OSHA-3170-l194",
-       "MFG-OSHA-3170-l195",
-       "MFG-OSHA-SIR-2015-052936",
-       "MFG-OSHA-SIR-2016-021528",
-       "MFG-OSHA-SIR-2017-1211759",
-       "MFG-OSHA-SIR-2018-1011076",
-       "MFG-OSHA-SIR-2019-010570",
-       "MFG-OSHA-SIR-2020-087318",
-       "MFG-OSHA-SIR-2020-088212",
-       "MFG-OSHA-SIR-2021-032232",
-       "MFG-OSHA-SIR-2021-086802",
-       "MFG-OSHA-SIR-2022-064711",
-       "MFG-OSHA-SIR-2023-098693",
-       "MFG-OSHA-SIR-2024-032153",
-       "MFG-OSHA-SIR-2024-1211196",
-       "MFG-OSHA-SIR-2025-032593",
-       "MFG-OSHA-SIR-2025-043365",
-       "MFG-OSHA-SIR-2025-088086"
-      ],
-      "relevantGroups": [
-       [
-        "MFG-OSHA-3170-l192",
-        "MFG-OSHA-3170-l193",
-        "MFG-OSHA-3170-l196",
-        "MFG-OSHA-3170-l197",
-        "MFG-ECFR-29CFR1910-212"
-       ],
-       [
-        "MFG-OSHA-3170-l194",
-        "MFG-OSHA-3170-l195",
-        "MFG-OSHA-SIR-2015-052936",
-        "MFG-OSHA-SIR-2016-021528",
-        "MFG-OSHA-SIR-2017-1211759",
-        "MFG-OSHA-SIR-2018-1011076",
-        "MFG-OSHA-SIR-2019-010570",
-        "MFG-OSHA-SIR-2020-087318",
-        "MFG-OSHA-SIR-2020-088212",
-        "MFG-OSHA-SIR-2021-032232",
-        "MFG-OSHA-SIR-2021-086802",
-        "MFG-OSHA-SIR-2022-064711",
-        "MFG-OSHA-SIR-2023-098693",
-        "MFG-OSHA-SIR-2024-032153",
-        "MFG-OSHA-SIR-2024-1211196",
-        "MFG-OSHA-SIR-2025-032593",
-        "MFG-OSHA-SIR-2025-043365",
-        "MFG-OSHA-SIR-2025-088086"
-       ]
-      ],
-      "why": "Hybrid's top 3 are OSHA 3170 press brake pages and an OSHA instructions list (no injuries); agentic retrieval returns OSHA 3170 Case Histories #5 and #4 (press brake amputations) around the 'Hazards of Power Press Brakes' safeguarding page, covering both parts."
      },
      {
       "id": "MFG-S07-03",

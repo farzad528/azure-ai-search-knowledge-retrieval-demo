@@ -24,7 +24,7 @@ export const featureGuide = {
 };
 
 export const story = [
-  { id: 'S07', query: "My drill's power brick croaked seven weeks in. Do I get my money back?",
+  { id: 'S07', query: "The rechargeable brick on my drill died in week seven. Can I get my money back?",
     label: 'Find the policy', focus: 'A battery stopped charging after seven weeks. What does the return policy let the customer do?' },
   { id: 'S08', query: 'Which drill, battery pack, cell and production lots are exposed to the supplier cell incident, and which current recall guidance applies to those lots?',
     label: 'Trace the recall', focus: 'If it is the DCD796, check the battery lot before giving recall advice.' },

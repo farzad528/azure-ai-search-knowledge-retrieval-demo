@@ -154,14 +154,6 @@
      "criterion": "ranking"
     },
     {
-     "label": "compact brushless drill for home DIY",
-     "query": "compact brushless drill for home DIY",
-     "relevant": [
-      "DRILL-1002"
-     ],
-     "criterion": "ranking"
-    },
-    {
      "label": "I need a drill for concrete, not a label printer",
      "query": "I need a drill for concrete, not a label printer",
      "relevant": [
@@ -277,16 +269,6 @@
    ],
    "S07": [
     {
-     "label": "My drill's power brick croaked seven weeks in. Do I get my money back?",
-     "query": "My drill's power brick croaked seven weeks in. Do I get my money back?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
-    },
-    {
      "label": "The rechargeable brick on my drill died in week seven. Can I get my money back?",
      "query": "The rechargeable brick on my drill died in week seven. Can I get my money back?",
      "relevant": [
@@ -297,8 +279,18 @@
      "criterion": "ranking"
     },
     {
-     "label": "The battery brick on my Zava drill gave up in week six. Store credit or a repair?",
-     "query": "The battery brick on my Zava drill gave up in week six. Store credit or a repair?",
+     "label": "The power pack on my Zava drill stopped holding a charge in week seven. Do I get my money back?",
+     "query": "The power pack on my Zava drill stopped holding a charge in week seven. Do I get my money back?",
+     "relevant": [
+      "POL-DEF-2026-02",
+      "WAR-BAT-2026-01",
+      "POL-RET-2026-01"
+     ],
+     "criterion": "ranking"
+    },
+    {
+     "label": "Seven weeks after buying it, my drill's rechargeable brick won't charge. Can I get my money back?",
+     "query": "Seven weeks after buying it, my drill's rechargeable brick won't charge. Can I get my money back?",
      "relevant": [
       "POL-DEF-2026-02",
       "WAR-BAT-2026-01",
@@ -456,15 +448,6 @@
      "image": "/samples/zava-bowl-blue.png",
      "relevant": [
       "BOWL-001"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "Bundled red hat + red cotton hat query",
-     "query": "Red cotton bucket hat",
-     "image": "/samples/zava-hat-red.png",
-     "relevant": [
-      "HAT-002"
      ],
      "criterion": "ranking"
     },
@@ -754,38 +737,28 @@
    ],
    "S07": [
     {
-     "label": "Le bloc de ma visseuse sans fil ne prend plus le jus, six semaines après l'achat. Que faire ?",
-     "query": "Le bloc de ma visseuse sans fil ne prend plus le jus, six semaines après l'achat. Que faire ?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "La brique de ma perceuse Zava a rendu l'âme en semaine six. Remboursement ou réparation ?",
-     "query": "La brique de ma perceuse Zava a rendu l'âme en semaine six. Remboursement ou réparation ?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "Ma perceuse Zava : la brique ne prend plus le jus depuis la semaine six. Avoir, réparation ou échange ?",
-     "query": "Ma perceuse Zava : la brique ne prend plus le jus depuis la semaine six. Avoir, réparation ou échange ?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
-    },
-    {
      "label": "Le bloc de ma visseuse Zava a lâché en semaine sept. Je peux me faire rembourser ?",
      "query": "Le bloc de ma visseuse Zava a lâché en semaine sept. Je peux me faire rembourser ?",
+     "relevant": [
+      "POL-DEF-2026-02",
+      "WAR-BAT-2026-01",
+      "POL-RET-2026-01"
+     ],
+     "criterion": "ranking"
+    },
+    {
+     "label": "Sept semaines après l'achat, la batterie de ma visseuse Zava ne tient plus la charge. Puis-je me faire rembourser ?",
+     "query": "Sept semaines après l'achat, la batterie de ma visseuse Zava ne tient plus la charge. Puis-je me faire rembourser ?",
+     "relevant": [
+      "POL-DEF-2026-02",
+      "WAR-BAT-2026-01",
+      "POL-RET-2026-01"
+     ],
+     "criterion": "ranking"
+    },
+    {
+     "label": "La batterie de ma perceuse Zava ne charge plus après sept semaines. Puis-je être remboursé ?",
+     "query": "La batterie de ma perceuse Zava ne charge plus après sept semaines. Puis-je être remboursé ?",
      "relevant": [
       "POL-DEF-2026-02",
       "WAR-BAT-2026-01",
@@ -933,15 +906,6 @@
      "image": "/samples/zava-bowl-blue.png",
      "relevant": [
       "BOWL-001"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "Chapeau rouge groupé + requête chapeau rouge en coton",
-     "query": "Bob rouge en coton avec bord rond.",
-     "image": "/samples/zava-hat-red.png",
-     "relevant": [
-      "HAT-002"
      ],
      "criterion": "ranking"
     },
@@ -1245,26 +1209,6 @@
       "POL-RET-2026-01"
      ],
      "criterion": "ranking"
-    },
-    {
-     "label": "El pack de mi taladro ya no agarra carga después de siete semanas. ¿Reembolso, reparación o cambio?",
-     "query": "El pack de mi taladro ya no agarra carga después de siete semanas. ¿Reembolso, reparación o cambio?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "La batería-ladrillo de mi taladro se murió en la séptima semana y ya no tengo la caja. ¿Me la arreglan o me devuelven el dinero?",
-     "query": "La batería-ladrillo de mi taladro se murió en la séptima semana y ya no tengo la caja. ¿Me la arreglan o me devuelven el dinero?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
     }
    ],
    "S08": [
@@ -1406,15 +1350,6 @@
      "image": "/samples/zava-bowl-blue.png",
      "relevant": [
       "BOWL-001"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "Sombrero rojo incluido en el lote + consulta de sombrero pescador rojo de algodón",
-     "query": "Sombrero pescador rojo de algodón con ala redonda.",
-     "image": "/samples/zava-hat-red.png",
-     "relevant": [
-      "HAT-002"
      ],
      "criterion": "ranking"
     },
@@ -1725,16 +1660,6 @@
       "POL-RET-2026-01"
      ],
      "criterion": "ranking"
-    },
-    {
-     "label": "電動ドリルの充電パックが7週間でダメになりました。店舗クレジット、修理、交換のどれですか？",
-     "query": "電動ドリルの充電パックが7週間でダメになりました。店舗クレジット、修理、交換のどれですか？",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
     }
    ],
    "S08": [
@@ -1876,15 +1801,6 @@
      "image": "/samples/zava-bowl-blue.png",
      "relevant": [
       "BOWL-001"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "同梱レッドハット + 赤いコットンハットのクエリ",
-     "query": "丸いつば付きのレッドコットン製バケットハット。",
-     "image": "/samples/zava-hat-red.png",
-     "relevant": [
-      "HAT-002"
      ],
      "criterion": "ranking"
     },
@@ -2043,14 +1959,6 @@
      "criterion": "ranking"
     },
     {
-     "label": "Welche Bohrmaschine hat einen Akku, der nicht vom B-17-Defekt betroffen ist?",
-     "query": "Welche Bohrmaschine hat einen Akku, der nicht vom B-17-Defekt betroffen ist?",
-     "relevant": [
-      "DRILL-1002"
-     ],
-     "criterion": "ranking"
-    },
-    {
      "label": "kompakte bürstenlose Bohrmaschine für Heimwerker",
      "query": "kompakte bürstenlose Bohrmaschine für Heimwerker",
      "relevant": [
@@ -2186,16 +2094,6 @@
     {
      "label": "Der Akkuklotz meiner Zava-Bohrmaschine hat in Woche sechs den Geist aufgegeben. Gutschrift oder Reparatur?",
      "query": "Der Akkuklotz meiner Zava-Bohrmaschine hat in Woche sechs den Geist aufgegeben. Gutschrift oder Reparatur?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "Der Akkupack meines Akkuschraubers nimmt nach sieben Wochen keinen Saft mehr an. Erstattung, Reparatur oder Tausch?",
-     "query": "Der Akkupack meines Akkuschraubers nimmt nach sieben Wochen keinen Saft mehr an. Erstattung, Reparatur oder Tausch?",
      "relevant": [
       "POL-DEF-2026-02",
       "WAR-BAT-2026-01",
@@ -2353,15 +2251,6 @@
      "image": "/samples/zava-bowl-blue.png",
      "relevant": [
       "BOWL-001"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "Gebündelter roter Hut + Anfrage roter Baumwoll-Fischerhut",
-     "query": "Roter Fischerhut aus Baumwolle mit rundum verlaufender Krempe.",
-     "image": "/samples/zava-hat-red.png",
-     "relevant": [
-      "HAT-002"
      ],
      "criterion": "ranking"
     },

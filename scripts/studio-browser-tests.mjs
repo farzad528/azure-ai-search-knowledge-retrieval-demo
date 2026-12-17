@@ -155,8 +155,8 @@ test('studio desktop/mobile comparisons, keyboard, reset and late response isola
       const before = runs;
       await page.locator('#query').click();
       assert.equal(await page.locator('#query').getAttribute('aria-expanded'), 'true');
-      assert.equal(await page.locator('#query-suggestions [role=option]').count(), 4);
       const scenario = catalog.scenarios.find(item => item.id === id);
+      assert.equal(await page.locator('#query-suggestions [role=option]').count(), scenario.demoPresets.length);
       const labels = await page.locator('#query-suggestions [role=option]').allTextContents();
       const shown = shownPresets(scenario);
       assert.deepEqual(labels.map(label => label.trim()), shown.map(preset => preset.label));
@@ -178,7 +178,7 @@ test('studio desktop/mobile comparisons, keyboard, reset and late response isola
       await page.locator('#query').click();
       await page.locator('#query').press('ArrowUp');
       await page.locator('#query').press('Enter');
-      assert.equal(await page.locator('#query').inputValue(), shown[3].query);
+      assert.equal(await page.locator('#query').inputValue(), shown.at(-1).query);
       await page.locator('#query').click();
       await page.locator('#query-suggestions [role=option]').first().click();
       assert.equal(await page.locator('#query-suggestions').isVisible(), false);
@@ -195,7 +195,7 @@ test('studio desktop/mobile comparisons, keyboard, reset and late response isola
       assert.equal(await page.locator('.result-guidance strong').textContent(), 'What to look for');
       assert.match(await page.locator('#evidence-note .note-label').textContent(), /^BEFORE: /);
       assert.equal(await page.locator('#expected-answer-title').textContent(), 'Expected answer');
-      assert.equal(await page.locator('.highlight-legend').count(), 2);
+      assert.equal(await page.locator('.highlight-legend').count(), id === 'S09' ? 0 : 2);
       if (id === 'S07') {
         assert.match(await page.locator('.expected-summary').textContent(), /No automatic refund/);
         assert.match(await page.locator('.rank-strip').textContent(), /BEFORE #2, #7.*AFTER #1, #2/);
@@ -244,13 +244,14 @@ test('studio desktop/mobile comparisons, keyboard, reset and late response isola
       });
       assert.ok(screenshot.afterX > screenshot.beforeX && screenshot.beforeY === screenshot.afterY);
     }
-    await page.selectOption('#scenario', 'S07');
-    await page.locator('#query').fill('The battery brick on my Zava drill gave up in week six. Store credit or a repair?');
+    // A three-part reviewed answer: each arm's cards show which part of the evidence they carry.
+    await page.selectOption('#scenario', 'S08');
+    await page.locator('#query').fill('Which customer support case involves a production lot that current recall guidance says to isolate, and which incident affects that lot?');
     const policyResponse = page.waitForResponse('**/api/demo/run');
     await page.locator('#query').press('Enter');
     const policy = await (await policyResponse).json();
     await page.waitForFunction(() => document.querySelector('#status').textContent === 'Comparison complete.');
-    assert.match(await page.locator('.grounding-summary').textContent(), /AFTER retrieves all 3 parts; BEFORE retrieves 2 of 3/);
+    assert.match(await page.locator('.grounding-summary').textContent(), /spans 3 results\. Both arms retrieve all parts\./);
     for (const side of ['baseline', 'enhanced']) {
       for (const { id, rank, spans, part } of policy.note.highlights[side]) {
         const card = page.locator(`#${side}-evidence-${rank - 1}`);
@@ -274,8 +275,9 @@ test('studio desktop/mobile comparisons, keyboard, reset and late response isola
     await page.locator('#settings-toggle').click();
     await page.selectOption('#count', '5');
     await page.locator('#query').press('Enter');
-    await page.waitForFunction(() => document.querySelector('.grounding-summary')?.textContent.includes('AFTER retrieves 2 of 3; BEFORE retrieves 1 of 3'));
-    assert.equal(await page.locator('#enhanced .grounding-part').count(), 2);
+    await page.waitForFunction(() => document.querySelector('#status').textContent === 'Comparison complete.');
+    assert.equal(await page.locator('#enhanced .grounding-part').count(), 3);
+    assert.equal(await page.locator('#baseline .grounding-part').count(), 3);
     await page.selectOption('#count', '10');
     await page.locator('#settings-toggle').click();
 
@@ -288,7 +290,8 @@ test('studio desktop/mobile comparisons, keyboard, reset and late response isola
     await page.locator('#query').press('Enter');
     await page.waitForFunction(() => document.querySelector('#status').textContent === 'Comparison complete.');
     assert.ok(await page.locator('#enhanced .graph-rows .graph-cited').count(), 'non-visual statements keep their cited text rows');
-    assert.equal(await page.locator('#evidence-note .note-label').textContent(), 'Unassessed');
+    assert.equal(await page.locator('#evidence-note .note-label').count(), 0, 'an unreviewed result shows no label');
+    assert.doesNotMatch(await page.locator('#evidence-note').textContent(), /Unassessed|No verdict|differ from the reviewed/);
     assert.equal(await page.locator('#evidence-note .note-source').count(), 0);
     assert.equal(await page.locator('.snippet mark, .grounding-summary').count(), 0);
     await page.unroute('**/api/demo/run');
@@ -561,13 +564,16 @@ test('every public preset shows the reviewed answer, verdict and legends', { tim
           assert.ok(payload.note?.expected, label);
           assert.equal(await page.locator('.expected-answer').isVisible(), true, label);
           assert.ok((await page.locator('.expected-summary').textContent()).trim(), label);
-          assert.match(await page.locator('.rank-strip').textContent(), /BEFORE .*AFTER /, label);
-          assert.equal(await page.locator('.highlight-legend:visible').count(), 2, label);
+          if (payload.note.highlights) {
+            assert.match(await page.locator('.rank-strip').textContent(), /BEFORE .*AFTER /, label);
+            assert.equal(await page.locator('.highlight-legend:visible').count(), 2, label);
+          } else assert.equal(await page.locator('.rank-strip, .highlight-legend').count(), 0, label);
+          assert.doesNotMatch(await page.locator('#results').textContent(), /Unassessed|No verdict|differ from the reviewed|no marked snippets/, label);
           checked++;
         }
       }
     }
-    assert.equal(checked, 220);
+    assert.equal(checked, 208);
   } finally {
     server.closeAllConnections();
     server.close();

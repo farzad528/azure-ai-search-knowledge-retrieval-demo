@@ -406,8 +406,11 @@ test('assessment requires the same reviewed evidence, not just the same question
     if (changed) raw.value[0].content = 'Hammer drill for wood only.';
     return Response.json(raw);
   } });
+  // Marks follow the passage content: the same reviewed passage is marked in BEFORE too, at its own rank.
+  const beforeMarks = original.baseline.hits.flatMap((hit, i) => hit.id === id && hit.snippet.includes(snippet) ? [{ rank: i + 1, id, spans: [snippet] }] : []);
+  assert.ok(beforeMarks.length, 'the reviewed passage is also retrieved by BEFORE');
   assert.deepEqual((await run(app)).note, { ...reviewed, source: 'Evidence reviewed against the 2026-11-25 Live recording',
-    highlights: { baseline: [], ...highlights },
+    highlights: { baseline: beforeMarks, ...highlights },
     expected: { kind: 'excerpts', sources: [{ id, sourceId: id, title: 'Compact hammer drill', url: '/samples/zava-catalog.csv', spans: [snippet] }] } });
   assert.equal((await run(app, { ...body, query: 'Unreviewed text' })).note, undefined);
   assert.equal((await run(app, { ...body, topK: 5 })).note, undefined, 'this count was explicitly unassessed');
@@ -798,7 +801,7 @@ test('every showcase preset retains its recorded retrieval evidence', () => {
   let checked = 0;
   for (const [language, byScenario] of Object.entries(presets)) {
     for (const [scenarioId, list] of Object.entries(byScenario)) {
-      assert.equal(list.length, 4, `${language} ${scenarioId}`);
+      assert.ok(list.length >= 1 && list.length <= 4, `${language} ${scenarioId}`);
       for (const preset of list) {
         const key = `${language}|${scenarioId}|${(preset.query || imageOnlyQuery(language)).trim()}`;
         const entry = recordedFile.entries[key];
@@ -838,7 +841,7 @@ test('every showcase preset retains its recorded retrieval evidence', () => {
       }
     }
   }
-  assert.equal(checked, 220);
+  assert.equal(checked, 208);
 });
 
 test('recorded comparisons pin each evidence count and use that count’s review in Sample', async () => {
@@ -1043,6 +1046,29 @@ test('Live keeps a topic answer only while its referenced topic shares are uncha
   assert.equal(assess(shifted)?.expected, undefined, 'a changed share no longer supports the reviewed percentages');
 });
 
+test('Live marks the reviewed passage wherever it ranks, in either arm', () => {
+  const load = name => JSON.parse(readFileSync(new URL(`../config/studio-${name}.json`, import.meta.url), 'utf8'));
+  const recorded = load('recorded'), notes = { ...load('notes'), answers: load('answers') };
+  const key = `en|S07|${story[0].query}`;
+  const entry = recorded.entries[key];
+  const marked = notes.highlights[key].enhanced[0];
+  const live = structuredClone({ ...entry.result, mode: 'live' });
+  // The production screenshot: the reviewed passage is retrieved by AFTER at #2 instead of its reviewed rank.
+  const hits = live.enhanced.hits;
+  const from = hits.findIndex(hit => hit.id === marked.id);
+  hits.splice(1, 0, ...hits.splice(from, 1));
+  const note = reviewedEvidenceNote(live, { topK: 10 }, entry, notes.entries[key], notes.imageDigests,
+    recorded.recordedAt, notes.highlights[key], notes.answers[key]);
+  assert.ok(note.highlights.enhanced.some(item => item.rank === 2 && item.id === marked.id), 'AFTER #2 is marked');
+  const before = entry.result.baseline.hits.findIndex(hit => hit.id === marked.id);
+  if (before >= 0) assert.ok(note.highlights.baseline.some(item => item.rank === before + 1 && item.id === marked.id), 'BEFORE keeps its mark');
+  // A different passage under the same ID is not marked.
+  hits[1] = { ...hits[1], snippet: 'Different passage text.' };
+  const changed = reviewedEvidenceNote(live, { topK: 10 }, entry, notes.entries[key], notes.imageDigests,
+    recorded.recordedAt, notes.highlights[key], notes.answers[key]);
+  assert.ok(!changed?.highlights?.enhanced.some(item => item.rank === 2));
+});
+
 test('the evidence verdict distinguishes rank changes, ties and visible part coverage', () => {
   const mark = (id, part) => ({ id, title: id, spans: [id], part });
   const verdict = (baseline, enhanced, parts) => evidenceVerdict({ baseline: new Map(baseline), enhanced: new Map(enhanced) }, parts);
@@ -1072,7 +1098,7 @@ test('every shipped dataset and document language that offers S07 has recorded e
     const { scenarios } = await response.json();
     const agentic = scenarios.find(item => item.id === 'S07');
     assert.ok(agentic?.sample?.recorded, destination);
-    assert.equal(agentic.demoPresets.length, 4, destination);
+    assert.ok(agentic.demoPresets.length >= 1 && agentic.demoPresets.length <= 4, destination);
     assert.ok(agentic.demoPresets.every(preset => agentic.sample.curatedQueries.includes(preset.query)), destination);
   }
   assert.equal(calls.length, 0);

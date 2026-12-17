@@ -105,7 +105,7 @@ test('all five catalogs preserve eleven scenarios and switch all curated example
   for (const { code } of documentLanguages) {
     const catalog = studioScenarios({}, code);
     assert.equal(catalog.length, 11);
-    assert.ok(catalog.every(scenario => scenario.demoPresets.length === 4 && !scenario.liveAvailable));
+    assert.ok(catalog.every(scenario => scenario.demoPresets.length >= 1 && scenario.demoPresets.length <= 4 && !scenario.liveAvailable));
     if (code !== 'en') {
       const local = localizedCorpus(code);
       assert.equal(local.products.length, 40);
