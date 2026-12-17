@@ -573,7 +573,7 @@ test('every public preset shows the reviewed answer, verdict and legends', { tim
         }
       }
     }
-    assert.equal(checked, 210);
+    assert.equal(checked, 208);
   } finally {
     server.closeAllConnections();
     server.close();

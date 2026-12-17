@@ -1209,16 +1209,6 @@
       "POL-RET-2026-01"
      ],
      "criterion": "ranking"
-    },
-    {
-     "label": "La batería-ladrillo de mi taladro se murió en la séptima semana y ya no tengo la caja. ¿Me la arreglan o me devuelven el dinero?",
-     "query": "La batería-ladrillo de mi taladro se murió en la séptima semana y ya no tengo la caja. ¿Me la arreglan o me devuelven el dinero?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
     }
    ],
    "S08": [
@@ -2104,16 +2094,6 @@
     {
      "label": "Der Akkuklotz meiner Zava-Bohrmaschine hat in Woche sechs den Geist aufgegeben. Gutschrift oder Reparatur?",
      "query": "Der Akkuklotz meiner Zava-Bohrmaschine hat in Woche sechs den Geist aufgegeben. Gutschrift oder Reparatur?",
-     "relevant": [
-      "POL-DEF-2026-02",
-      "WAR-BAT-2026-01",
-      "POL-RET-2026-01"
-     ],
-     "criterion": "ranking"
-    },
-    {
-     "label": "Der Akkupack meines Akkuschraubers nimmt nach sieben Wochen keinen Saft mehr an. Erstattung, Reparatur oder Tausch?",
-     "query": "Der Akkupack meines Akkuschraubers nimmt nach sieben Wochen keinen Saft mehr an. Erstattung, Reparatur oder Tausch?",
      "relevant": [
       "POL-DEF-2026-02",
       "WAR-BAT-2026-01",

@@ -841,7 +841,7 @@ test('every showcase preset retains its recorded retrieval evidence', () => {
       }
     }
   }
-  assert.equal(checked, 210);
+  assert.equal(checked, 208);
 });
 
 test('recorded comparisons pin each evidence count and use that count’s review in Sample', async () => {
