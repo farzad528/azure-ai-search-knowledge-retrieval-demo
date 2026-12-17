@@ -58,17 +58,19 @@ separate Recorded Sample searches; the visitor still selects Search for each ste
 **Expected answer** shows a curated answer with source links where one was authored (`config/studio-answers.json`).
 Other presets show a reviewed conclusion with cited excerpts or paths, or a theme summary linked to the topic
 response. These describe what the evidence supports, not what a model was prompted with or answered. The verdict
-compares visible snippet ranks and evidence parts. **What to look for** names a primary BEFORE gap or **No material gap**.
+compares visible snippet ranks and evidence parts. **What to look for** names the reviewed BEFORE gap. Topic-map (S09)
+reviews cover topics rather than snippets, so they have no rank strip or snippet legend.
 `config/studio-notes.json` pins each review to the 5- or 10-result evidence from `config/studio-recorded.json`,
-including both arms' ranks, content, citations, graph rows, topics and applicable retrieval constraints. Matching
-Live evidence can use the same review; different evidence or image bytes, an unreviewed query, or another result
-count stays **Unassessed**. A new capture that changes the evidence requires review before its note can be reused.
+including both arms' ranks, content, citations, graph rows, topics and applicable retrieval constraints. The reviewed
+label is shown only when Live evidence matches the review exactly. Otherwise, including free-text questions, the note
+gives neutral guidance and, for curated examples, states where the reviewed evidence ranks in each arm of these
+results. A new capture that changes the evidence requires review before its label can be reused.
 
-Green marks identify reviewed, verbatim spans in the visible result snippets on either arm. A mark pulses once and then
+Green marks identify reviewed, verbatim spans in the visible result snippets. They follow the passage content: the same
+reviewed passage is marked wherever it appears, in either arm and at any rank. A mark pulses once and then
 stays visible; with reduced motion it is static. When the evidence spans several results, numbered parts show how much
-of the reviewed evidence each arm retrieved at the selected count. Highlights require the reviewed comparison and an
-exact ranked hit and literal span; graph rows, topic shares and other metadata are not snippet text. The API log and
-raw hit JSON stay unchanged.
+of the reviewed evidence each arm retrieved at the selected count. Graph rows, topic shares and other metadata are not
+snippet text. The API log and raw hit JSON stay unchanged.
 
 ## Local development
 
@@ -106,6 +108,15 @@ npm run test:browser             # builds, then drives the local app in headless
   Live mode sends the question to Foundry IQ through the deployed app, like any visitor's search. Use a Live capture only
   when its **What to look for** note shows a reviewed label; otherwise capture the labeled Recorded Sample. It isn't
   part of CI.
+- `scripts/preset-tests.mjs` (in `npm test`) fails if a shipped curated preset lacks a recording, a reviewed label or an
+  expected answer, or if its recording is not an AFTER win on its deciding evidence under `lib/preset-check.mjs`
+  (deciding sources in the top 3, S08 graph rows citing them, S09 topic shares, S10 labeled rows). Free-text questions
+  are never graded.
+- `node scripts/factcheck-live.mjs [--base <url>] [--passes 2] [--only <key part>] [--out <file>]` grades every shipped
+  preset Live against a deployment with the same rule and exits non-zero if any answered pass is not an AFTER win. It
+  calls only the deployment's `/api/demo/run`, at most two requests in flight and about 23 per minute (under the
+  30/min/IP limit); it waits out a 429 and retries nothing else. A preset that ties or loses in Live is retuned and
+  re-recorded, or removed (a scenario may offer fewer than four presets). It isn't part of CI.
 - `npm run validate` checks the built artifact: layout, the CSP and security headers, public-output hygiene and a
   recorded Sample served through the local server.
 - CI (`.github/workflows/ci.yml`) runs on every pull request (including forks), every push to `main` and on demand
@@ -793,6 +804,6 @@ Before merging to `main` (which deploys) or promoting a staged deployment:
 - `/api/health` reports `live: configured` and `industryGraph: configured`; `/download` returns 404. On App Service it
   also reports `searchAuth: managed_identity` and the `rateLimit`.
 - A paced Live canary (under 30 requests per minute per IP) passes for every curated industry preset, S08/S09 and the
-  Zava scenarios in all five languages. Transient Search timeouts are retried once by hand, never by the app.
+  Zava scenarios in all five languages (`node scripts/factcheck-live.mjs --passes 2`). Transient Search timeouts are retried once by hand, never by the app.
 - The UI suite passes with no serious or critical axe violations in light and dark themes and on mobile.
 - The automation-bypass secret is revoked after verification.

@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 
 const EXAMPLES = {
-  S07: "My drill's power brick croaked seven weeks in. Do I get my money back?",
+  S07: "The rechargeable brick on my drill died in week seven. Can I get my money back?",
   S08: 'Which customer support case involves a production lot that current recall guidance says to isolate, and which incident affects that lot?',
 };
 const { values: args } = parseArgs({ options: {

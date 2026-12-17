@@ -59,10 +59,6 @@
     "text": "The DCD797 uses BAT-18V-B, which comes from a different lot not subject to the B-17 defect.",
     "sources": ["DRILL-1002", "BAT-18V-B"]
   },
-  "en|S04|compact brushless drill for home DIY": {
-    "text": "The DCD797 is the compact 18V brushless drill listed for home renovation.",
-    "sources": ["DRILL-1002"]
-  },
   "en|S05|light driller for stone available in London under £200": {
     "text": "The £149 Mason Lite and the £179 DCD796 are both in stock in London in the recorded catalog. Mason Lite lists brick and concrete masonry; DCD796 lists brick masonry.",
     "sources": ["DRILL-1003", "DRILL-1001"]
@@ -99,10 +95,6 @@
     "text": "The blue mixing bowl is the match for the bundled bowl image.",
     "sources": ["BOWL-001"]
   },
-  "en|S11|Red cotton bucket hat": {
-    "text": "The red bucket hat, not the blue one, matches the requested color and bundled red-hat reference.",
-    "sources": ["HAT-002", "HAT-001"]
-  },
   "en|S11|headwear for a sunny day": {
     "text": "The blue and red wide-brim hats are relevant matches. The image descriptions do not establish a sun-protection rating.",
     "sources": ["HAT-001", "HAT-002"]
@@ -110,14 +102,6 @@
   "en|S11|Image-only reference search": {
     "text": "The blue wide-brim hat is the match for the bundled blue-hat reference.",
     "sources": ["HAT-001"]
-  },
-  "en|S07|My drill's power brick croaked seven weeks in. Do I get my money back?": {
-    "text": "No automatic refund. Contact support for a defective-goods assessment with your receipt, serial number and battery lot.",
-    "sources": ["POL-DEF-2026-02"]
-  },
-  "en|S07|The battery brick on my Zava drill gave up in week six. Store credit or a repair?": {
-    "text": "Neither store credit nor a repair is guaranteed. The warranty covers manufacturing defects for 12 months, subject to eligibility and exclusions; contact support for an assessment.",
-    "sources": ["WAR-BAT-2026-01", "POL-DEF-2026-02"]
   },
   "en|S07|The rechargeable brick on my drill died in week seven. Can I get my money back?": {
     "text": "No automatic refund. Contact support for a defective-goods assessment with your receipt, serial number and battery lot.",
@@ -226,5 +210,13 @@
   "fashion|en|S11|checkered pattern": {
     "text": "The catalog identifies a Levis check shirt, an Adidas checked backpack and a Lee check shirt.",
     "sources": ["fpi-16401", "fpi-39877", "fpi-2098"]
+  },
+  "en|S07|The power pack on my Zava drill stopped holding a charge in week seven. Do I get my money back?": {
+    "text": "No automatic refund. Contact support for a defective-goods assessment with your receipt, serial number and battery lot.",
+    "sources": ["POL-DEF-2026-02"]
+  },
+  "en|S07|Seven weeks after buying it, my drill's rechargeable brick won't charge. Can I get my money back?": {
+    "text": "No automatic refund. Contact support for a defective-goods assessment with your receipt, serial number and battery lot.",
+    "sources": ["POL-DEF-2026-02"]
   }
 }
