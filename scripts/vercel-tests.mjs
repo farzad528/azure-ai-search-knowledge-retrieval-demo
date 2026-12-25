@@ -2,7 +2,7 @@ import test from 'node:test';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { createVercelApp, publicBuildIdentity } from '../lib/vercel-app.mjs';
@@ -10,7 +10,8 @@ import { answerReviewFor, comparisonEvidenceDigest, evidenceHighlightProblems, e
 import { liveStatus, searchOnlyFetch, attemptBudget, attestedMetadata, disabledScenarios, disabledIndustries, graphServiceStatus, LIVE_SCENARIOS } from '../lib/search-adapter.mjs';
 import { transformBindings, reduceAttestations, industryBindingsFrom, checkIndustryCatalog, aboutWithDataSources, industryRecordingProblems, pageWithIndustries, industryGraphFrom, industryGraphPresetProblems, API_ROUTES, apiEntry, rootApiEntry, rootVercelConfig, vercelConfig, VERCEL_PRODUCTION_HOST, AZURE_APP_ORIGIN, shippedRecordings, buildIdentity } from './build-vercel.mjs';
 import { packPrivateBundle, unpackPrivateBundle, buildEnvironment, buildStamp, MAX_BUNDLE_CHARS } from './vercel-build.mjs';
-import { industryCatalog, industryById, filterFields, isFacet, BASE_FILTER } from '../lib/industry.mjs';
+import { industryCatalog, industryById, industryPayload, filterFields, isFacet, BASE_FILTER } from '../lib/industry.mjs';
+import { mergeIndustryOverlay } from './industry-overlay.mjs';
 import { SEARCH_API_VERSION, AGENTIC_SEARCH_API_VERSION } from '../config/studio-live.mjs';
 import { illustrationPng } from './generate-studio.mjs';
 import { retryAfterSeconds, studioScenarios } from '../lib/studio.mjs';
@@ -1860,13 +1861,14 @@ test('Git builds use the same headers, routes and Functions as manual deployment
   const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
   assert.deepEqual(JSON.parse(read('vercel.json')), rootVercelConfig(), 'regenerate vercel.json from scripts/build-vercel.mjs');
   const manual = vercelConfig({ outputDirectory: 'public', serverFiles: 'server/**' });
-  const { installCommand, buildCommand, outputDirectory, functions, ...shared } = rootVercelConfig();
+  const { installCommand, buildCommand, outputDirectory, functions, git, ...shared } = rootVercelConfig();
   const { outputDirectory: manualOutput, functions: manualFunctions, ...manualShared } = manual;
   assert.deepEqual(shared, manualShared, 'headers, rewrites and redirects are identical');
   assert.equal(manualOutput, 'public');
   assert.deepEqual(manualFunctions, { 'api/**/*.mjs': { maxDuration: 60, includeFiles: 'server/**' } });
   assert.equal(buildCommand, 'npm run build:vercel');
   assert.equal(installCommand, 'npm ci');
+  assert.deepEqual(git.deploymentEnabled, { 'farzad528-private-industry-overlay': false }, 'skip the offline work branch only');
   assert.equal(outputDirectory, 'dist/vercel/public');
   assert.deepEqual(functions, { 'api/**/*.mjs': { maxDuration: 60, includeFiles: 'dist/vercel/server/**' } });
   assert.ok(manual.headers[0].headers.some(header => header.key === 'Content-Security-Policy' && header.value.includes("script-src 'self'")));
@@ -1953,14 +1955,15 @@ test('a Vercel build unpacks the bundle into private file paths, and production 
       { VERCEL_DEPLOYMENT_ID: 'dpl_1', VERCEL_ENV: 'preview', STUDIO_PRIVATE_BUNDLE: 'QUJD' }, { VERCEL_DEPLOYMENT_ID: 'dpl_1', VERCEL_ENV: 'production' }]) {
       assert.notEqual(buildStamp(other), stamp);
     }
-    const files = { bindings: '{"b":1}', attestations: '{"a":1}', graph: '{"g":1}', industryBindings: '{"i":1}', industryGraph: '{"x":1}', industryGraphAttestations: '{"y":1}' };
+    const files = { bindings: '{"b":1}', attestations: '{"a":1}', graph: '{"g":1}', industryBindings: '{"i":1}', industryGraph: '{"x":1}', industryGraphAttestations: '{"y":1}', industryOverlay: '{"version":1}' };
     const built = buildEnvironment({ ...inherited, VERCEL_ENV: 'production', STUDIO_PRIVATE_BUNDLE: packPrivateBundle(files, 'retail') }, directory);
     assert.equal(built.private, true);
     assert.equal(built.env.STUDIO_PRIVATE_BUNDLE, undefined, 'the packed value is not passed to the build');
     assert.equal(built.env.STUDIO_NOTES_OPTIONAL, undefined);
     assert.equal(built.env.STUDIO_INDUSTRIES, 'retail');
     for (const [name, variable] of [['bindings', 'STUDIO_PRIVATE_BINDINGS'], ['attestations', 'STUDIO_PRIVATE_ATTESTATIONS'], ['graph', 'STUDIO_PRIVATE_GRAPH'],
-      ['industryBindings', 'STUDIO_PRIVATE_INDUSTRIES'], ['industryGraph', 'STUDIO_PRIVATE_INDUSTRY_GRAPH'], ['industryGraphAttestations', 'STUDIO_PRIVATE_INDUSTRY_GRAPH_ATTESTATIONS']]) {
+      ['industryBindings', 'STUDIO_PRIVATE_INDUSTRIES'], ['industryGraph', 'STUDIO_PRIVATE_INDUSTRY_GRAPH'], ['industryGraphAttestations', 'STUDIO_PRIVATE_INDUSTRY_GRAPH_ATTESTATIONS'],
+      ['industryOverlay', 'STUDIO_PRIVATE_INDUSTRY_OVERLAY']]) {
       assert.equal(built.env[variable], join(directory, `${name}.json`));
       assert.equal(readFileSync(built.env[variable], 'utf8'), files[name]);
     }
@@ -2115,6 +2118,132 @@ function fashionHarness(handler, image = fashionImage) {
   return { bindings, entries, ...harness({ extra: entries, industries: { enabled: ['fashion'], bindings }, handler }) };
 }
 const fashionBody = (scenarioId, patch = {}) => ({ industry: 'fashion', scenarioId, mode: 'live', query: 'red running shoes', ...patch });
+
+const figureKey = bytes => createHash('sha256').update(bytes).digest('hex');
+function figureFixture() {
+  const png = illustrationPng(0);
+  const hash = figureKey(png);
+  const query = 'Find the synthetic diagram';
+  const industry = { ...fashionIndustry(), id: 'synthetic', scenarios: ['S03', 'S08', 'S11'], boostSubtypes: [],
+    scenarioTitles: { S11: 'Search diagrams by image' }, defaults: { S11: { scope: "variant eq 'figure'" } },
+    presets: { S03: [{ id: 'fixture-hybrid', query: 'Find an unusual pattern' }], S08: [{ id: 'fixture-graph', query: 'Which shapes connect?' }],
+      S11: [{ id: 'fixture-image', query }] } };
+  const key = `synthetic|en|S11|${query}`;
+  const entry = (scenarioId, label, hits) => {
+    const arm = { status: 'success', hits };
+    return { industry: 'synthetic', language: 'en', scenarioId, query: label, recordedAt: '2026-01-01', topK: 10,
+      result: { industry: 'synthetic', scenarioId, query: label, executionStatus: 'success', baseline: arm, enhanced: structuredClone(arm) } };
+  };
+  const recording = entry('S11', query, [{ id: 'synthetic-image', document: { figureAsset: hash } }]);
+  const overlay = { version: 1, industries: [industry],
+    recordings: { [key]: recording,
+      'synthetic|en|S08|Which shapes connect?': entry('S08', 'Which shapes connect?', []) },
+    notes: { entries: { [key]: { 10: { label: 'No material gap', text: 'Fixture review.', evidence: comparisonEvidenceDigest(recording.result, 10) } } } },
+    graph: { synthetic: { s08: [{ question: 'Which shapes connect?', statements: [{ gql: 'MATCH (shape) RETURN shape' }] }], s09: [] } },
+    figures: { synthetic: { [hash]: png.toString('base64') } } };
+  const base = { catalog: industryCatalog, recorded: { entries: {} }, notes: { entries: {} }, graph: { industries: {} } };
+  return { base, overlay, industry, png, hash, query, key };
+}
+
+test('a private overlay appends owned data, never replacing public entries or accepting invalid figures', () => {
+  const { base, overlay, industry, png, hash, key } = figureFixture();
+  const merge = (input, original = base) => mergeIndustryOverlay(original, input, ['synthetic']);
+  const merged = merge(overlay);
+  assert.equal(merged.catalog.industries.at(-1), industry);
+  assert.equal(merged.recorded.entries[key], overlay.recordings[key]);
+  assert.equal(merged.notes.entries[key], overlay.notes.entries[key]);
+  assert.deepEqual(merged.graph.industries.synthetic, overlay.graph.synthetic);
+  assert.deepEqual(industryGraphPresetProblems(merged.catalog, merged.graph, merged.overlayIds), []);
+  assert.deepEqual(merged.figures, overlay.figures);
+  assert.equal(base.catalog.industries.some(item => item.id === 'synthetic'), false);
+  const publicOnly = mergeIndustryOverlay(base, undefined, []);
+  for (const key of Object.keys(base)) assert.equal(publicOnly[key], base[key], `public input ${key} stays unchanged`);
+  assert.deepEqual(publicOnly.figures, {});
+  for (const id of ['zava', 'fashion', 'synthetic']) {
+    assert.throws(() => merge({ ...overlay, industries: [industry, { ...industry, id }] }), /industry ID collision/);
+  }
+  assert.throws(() => merge(overlay, { ...base, recorded: { entries: { [key]: {} } } }), /overlay key collision/);
+  assert.throws(() => mergeIndustryOverlay(base, overlay, []), /must be listed/);
+  assert.throws(() => merge({ ...overlay, figures: { synthetic: {} } }), /unallowlisted figure/);
+  assert.throws(() => merge({ ...overlay, figures: { synthetic: { ['a'.repeat(64)]: png.toString('base64') } } }), /hash mismatch/);
+  for (const [bytes, message] of [[png.subarray(0, 8), /invalid PNG/], [Buffer.alloc(200 * 1024 + 1), /200 KiB/]]) {
+    assert.throws(() => merge({ ...overlay, figures: { synthetic: { [figureKey(bytes)]: bytes.toString('base64') } } }), message);
+  }
+  const corrupt = Buffer.from(png);
+  corrupt[corrupt.length - 1] ^= 1;
+  assert.throws(() => merge({ ...overlay, figures: { synthetic: { [figureKey(corrupt)]: corrupt.toString('base64') } } }), /invalid PNG/);
+  const changed = structuredClone(merged.graph);
+  changed.industries.synthetic.s08[0].question = 'Not curated';
+  assert.match(industryGraphPresetProblems(merged.catalog, changed, merged.overlayIds)[0], /questions differ/);
+});
+
+test('overlay figure requests are allowlisted and S11 maps only the selected industry assets in Live and Sample', async () => {
+  const { base, overlay, industry, png, hash, query } = figureFixture();
+  const merged = mergeIndustryOverlay(base, overlay, ['synthetic']);
+  const schema = fashionSchema();
+  schema.fields.push(stringField('figureAsset'), stringField('figureCaption'));
+  const extra = [{ index: schema.name, etag: '"fixture"', schema }];
+  const bindings = industryBindingsFrom({ industries: { synthetic: { index: schema.name, semanticConfiguration: 'fixture-semantic', vectorField: 'imageVector', image: fashionImage } } },
+    attestations(undefined, undefined, extra), ['synthetic']);
+  industryCatalog.industries.push(industry);
+  try {
+    const { app, calls } = harness({ extra, recorded: merged.recorded, notes: merged.notes,
+      industries: { enabled: ['synthetic'], bindings, overlayIds: merged.overlayIds, figures: merged.figures },
+      handler: async () => json({ value: [fashionDoc('fixture-figure', { figureAsset: hash }),
+        fashionDoc('fixture-unlisted', { figureAsset: 'b'.repeat(64) })] }) });
+    const path = `/figures/${hash}.png`;
+    const figure = await app.handle('figure', new Request(ORIGIN + path));
+    assert.equal(figure.status, 200);
+    assert.equal(figure.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await figure.arrayBuffer()), png);
+    for (const missing of [`/figures/${'b'.repeat(64)}.png`, '/figures/anything.png', path.replace('.png', '.jpg'), `/figures/extra/${hash}.png`]) {
+      assert.equal((await app.handle('figure', new Request(ORIGIN + missing))).status, 404);
+    }
+    assert.equal((await app.handle('figure', new Request(ORIGIN + path, { method: 'POST' }))).status, 405);
+    assert.equal((await harness().app.handle('figure', new Request(ORIGIN + path))).status, 404);
+    const catalog = await (await catalogFor(app, '?industry=synthetic')).json();
+    assert.equal(catalog.scenarios.find(item => item.id === 'S11').title, 'Search diagrams by image');
+    assert.equal(catalog.scenarios.find(item => item.id === 'S08').sample.available, true);
+    for (const mode of ['sample', 'live']) {
+      const result = await (await app.handle('run', post('run', { industry: 'synthetic', scenarioId: 'S11', query, mode }), mode === 'live' ? env() : {})).json();
+      for (const arm of [result.baseline, result.enhanced]) {
+        assert.equal(arm.hits[0].thumbnailUrl, path);
+        assert.equal(arm.hits[1]?.thumbnailUrl, undefined);
+      }
+      if (mode === 'sample') assert.equal(result.note?.label, 'No material gap', 'the display URL does not invalidate reviewed evidence');
+    }
+    assert.equal(calls.length, 2);
+    for (const call of calls) {
+      const payload = JSON.parse(call.init.body);
+      assert.equal(payload.filter, "scope eq 'public' and variant eq 'figure'");
+      assert.ok(payload.select.split(',').includes('figureAsset'));
+    }
+    const graph = { industry: 'synthetic', scenarioId: 'S08', query: 'Which shapes connect?' };
+    assert.equal((await app.handle('run', post('run', { ...graph, mode: 'sample' }))).status, 200);
+    assert.equal((await app.handle('run', post('run', { ...graph, mode: 'live' }), env())).status, 503);
+    assert.equal(calls.length, 2, 'offline replay and unavailable Live graph do not call Search');
+  } finally { industryCatalog.industries.pop(); }
+});
+
+test('figure variants stay out of standard industry requests, including layout extraction', () => {
+  const { industry } = figureFixture();
+  const fields = new Map([['figureAsset', {}], ['figureCaption', {}]]);
+  const binding = { vectorField: 'contentVector', semanticConfiguration: 'fixture-semantic', scoringProfiles: { newest: 'fixture-boost' } };
+  const document = { sourceHash: 'c'.repeat(64) };
+  industry.boostSubtypes = ['newest'];
+  for (const id of ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S10']) {
+    for (const side of ['baseline', 'enhanced']) {
+      const { payload } = industryPayload(id, side, { query: 'fixture', topK: 10 }, binding, industry, document, {}, fields);
+      assert.match(payload.filter, id === 'S10' ? /and not \(variant eq 'figure'\)$/ : /variant eq 'primary'/);
+      assert.ok(!payload.select.split(',').includes('figureAsset'));
+    }
+  }
+  industry.defaults.S11.scope = "variant eq 'figure' or scope eq 'private'";
+  const schema = fashionSchema();
+  const bindings = { industries: { synthetic: { ...binding, index: schema.name, image: fashionImage } } };
+  assert.match(checkIndustryCatalog({ industries: [industry] }, ['synthetic'], { entries: [{ index: schema.name, schema }] }, bindings).join('\n'), /invalid S11 variant scope/);
+  assert.throws(() => industryPayload('S11', 'baseline', { query: 'fixture', topK: 10 }, binding, industry, null, {}, fields), /Invalid reviewed image scope/);
+});
 
 test('a product-image industry runs S11 text-to-image and image queries on its own Vision vectors and checks the returned corpus', () => withFashion(async () => {
   const { app, calls } = fashionHarness(async () => json({ value: [fashionDoc('fpi-1'), fashionDoc('fpi-2', { thumbnailUrl: 'https://evil.example/x.webp' })] }));

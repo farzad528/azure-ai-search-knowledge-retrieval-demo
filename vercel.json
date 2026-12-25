@@ -1,6 +1,11 @@
 {
   "installCommand": "npm ci",
   "buildCommand": "npm run build:vercel",
+  "git": {
+    "deploymentEnabled": {
+      "farzad528-private-industry-overlay": false
+    }
+  },
   "framework": null,
   "outputDirectory": "dist/vercel/public",
   "cleanUrls": false,
@@ -18,6 +23,10 @@
     {
       "source": "/about",
       "destination": "/about.html"
+    },
+    {
+      "source": "/figures/:asset",
+      "destination": "/api/figures/:asset"
     }
   ],
   "redirects": [

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { readIndustryOverlay } from './industry-overlay.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // Marks the dist/vercel built for one Vercel deployment, so a repeated build command in the same deployment is skipped.
@@ -26,6 +27,7 @@ const FILES = Object.freeze({
   industryBindings: 'STUDIO_PRIVATE_INDUSTRIES',
   industryGraph: 'STUDIO_PRIVATE_INDUSTRY_GRAPH',
   industryGraphAttestations: 'STUDIO_PRIVATE_INDUSTRY_GRAPH_ATTESTATIONS',
+  industryOverlay: 'STUDIO_PRIVATE_INDUSTRY_OVERLAY',
 });
 const REQUIRED = ['bindings', 'attestations', 'graph'];
 // Build switches that only development builds may set; a Git build never inherits them.
@@ -54,6 +56,7 @@ export function unpackPrivateBundle(value) {
   for (const name of Object.keys(bundle.files)) if (!(name in FILES)) fail(`contains an unexpected file (${name}).`);
   for (const name of REQUIRED) if (typeof bundle.files[name] !== 'string') fail(`is missing ${name}.`);
   if (industries && typeof bundle.files.industryBindings !== 'string') fail('lists industries without industryBindings.');
+  if (!industries && typeof bundle.files.industryOverlay === 'string') fail('contains an industry overlay without enabled industries.');
   if ((typeof bundle.files.industryGraph === 'string') !== (typeof bundle.files.industryGraphAttestations === 'string')) {
     fail('needs industryGraph and industryGraphAttestations together.');
   }
@@ -105,7 +108,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       if (!target) fail('usage: node scripts/vercel-build.mjs --pack <output file outside the repository>');
       if (pathToFileURL(target).href.startsWith(pathToFileURL(ROOT).href)) fail('write the packed value outside the repository.');
       const files = Object.fromEntries(Object.entries(FILES).filter(([, variable]) => process.env[variable])
-        .map(([name, variable]) => [name, readFileSync(process.env[variable], 'utf8')]));
+        .map(([name, variable]) => [name, name === 'industryOverlay'
+          ? JSON.stringify(readIndustryOverlay(process.env[variable])) : readFileSync(process.env[variable], 'utf8')]));
       for (const name of REQUIRED) if (!files[name]) fail(`set ${FILES[name]} to pack it.`);
       const value = packPrivateBundle(files, process.env.STUDIO_INDUSTRIES || '');
       writeFileSync(target, value, { mode: 0o600 });

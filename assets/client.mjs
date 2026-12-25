@@ -341,7 +341,7 @@ function updateUrl() {
   history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`);
 }
 
-function sourceLink(hit) {
+function sourceLink(hit, pageText = false) {
   let url = safeUrl(hit.url);
   if (url && Number.isInteger(hit.page)) {
     const pageUrl = new URL(url);
@@ -353,7 +353,10 @@ function sourceLink(hit) {
   const name = `Open source document${external ? ` on ${new URL(url).host}` : ''}${Number.isInteger(hit.page) ? `, page ${hit.page}` : ''}`;
   const link = Object.assign(node('a', undefined, 'source-link'), { href: url, target: '_blank', rel: 'noopener noreferrer', title: `${name} (opens in a new tab)` });
   link.setAttribute('aria-label', `${name} (opens in a new tab)`);
-  link.innerHTML = OPEN_ICON;
+  if (pageText && Number.isInteger(hit.page)) {
+    link.classList.add('figure-page');
+    link.textContent = `Page ${hit.page}`;
+  } else link.innerHTML = OPEN_ICON;
   return link;
 }
 const OPEN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
@@ -378,15 +381,27 @@ function renderSnippet({ text, ranges }, { excerpt = false } = {}) {
 }
 
 function renderHit(hit, side, index, baselineIds, reviewed, parts) {
+  const isFigure = industry !== 'zava' && typeof hit.thumbnailUrl === 'string' && /^\/figures\/[a-f0-9]{64}\.png$/.test(hit.thumbnailUrl);
+  const hasPageLink = isFigure && Number.isInteger(hit.page) && safeUrl(hit.url);
   const card = node('article', undefined, 'card' + (hit.thumbnailUrl ? ' image-card' : '') + (hit.page !== undefined ? ' pdf-card' : ''));
   card.id = `${side}-evidence-${index}`;
   card.tabIndex = -1;
   const head = node('div', undefined, 'card-top');
   const originalRank = baselineIds?.indexOf(hit.id);
-  head.append(node('span', `#${hit.rank || index + 1}`, 'rank'), sourceLink(hit));
+  head.append(node('span', `#${hit.rank || index + 1}`, 'rank'));
+  if (!hasPageLink) head.append(sourceLink(hit));
   card.append(head);
-  const image = safeUrl(hit.thumbnailUrl);
-  if (image) card.append(Object.assign(node('img'), { src: image, alt: shownTitle(hit) || 'Synthetic product illustration', loading: 'lazy' }));
+  const image = isFigure ? hit.thumbnailUrl : safeUrl(hit.thumbnailUrl);
+  if (isFigure) {
+    const text = hit.figureCaption ?? hit.document?.figureCaption;
+    const caption = (typeof text === 'string' && shownValue(text.trim())) || shownTitle(hit) || 'Source document figure';
+    const figure = node('figure', undefined, 'evidence-figure');
+    figure.append(Object.assign(node('img'), { src: image, alt: caption, loading: 'lazy' }));
+    const detail = node('figcaption', caption);
+    if (hasPageLink) detail.append(sourceLink(hit, true));
+    figure.append(detail);
+    card.append(figure);
+  } else if (image) card.append(Object.assign(node('img'), { src: image, alt: shownTitle(hit) || 'Synthetic product illustration', loading: 'lazy' }));
   const content = node('div', undefined, 'hit-body');
   // The title opens the result details drawer; its hit area covers the card (links and disclosures stay on top).
   const open = node('button', shownTitle(hit) || hit.id, 'hit-open');

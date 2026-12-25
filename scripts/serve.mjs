@@ -1,4 +1,4 @@
-// Serves dist/vercel the way Vercel does: static files from public/ with the vercel.json headers, and the four API routes
+// Serves dist/vercel the way Vercel does: static files from public/ with the vercel.json headers, and the API and figure routes
 // through the built server bundle. Used for local development and as the Azure App Service web server.
 // Usage: node scripts/serve.mjs. PORT defaults to 3000; HOST defaults to 127.0.0.1, or 0.0.0.0 on App Service.
 import { createServer } from 'node:http';
@@ -89,7 +89,7 @@ export async function createLocalServer({ dir = fileURLToPath(new URL('../dist/v
     try {
       // Behind App Service, TLS ends at the front end: the original scheme keeps same-origin checks and HSTS correct.
       const url = new URL(req.url, `${trustProxy ? forwardedProto(req.headers['x-forwarded-proto']) : 'http'}://${req.headers.host || '127.0.0.1'}`);
-      const route = ROUTES[url.pathname];
+      const route = url.pathname.startsWith('/figures/') || url.pathname.startsWith('/api/figures/') ? 'figure' : ROUTES[url.pathname];
       const encoding = acceptedEncoding(req.headers['accept-encoding']);
       if (route) {
         const declared = req.headers['content-length'];

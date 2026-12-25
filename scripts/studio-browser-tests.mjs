@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { launchBrowser } from './browser-harness.mjs';
 import { createLocalServer } from './serve.mjs';
 import { story } from '../assets/studio-guide.mjs';
@@ -16,6 +17,58 @@ async function chooseLanguage(page, language) {
   await page.locator(`input[name="document-language"][value="${language}"]`).check();
   await page.keyboard.press('Escape');
 }
+
+test('overlay figure gallery renders the image, caption and keyboard-accessible page link', { timeout: 45000 }, async () => {
+  const server = await createLocalServer({ env: {} });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const catalog = await (await page.request.get(`${origin}/api/scenarios`)).json();
+    const png = await (await page.request.get(`${origin}/samples/zava-hat-blue.png`)).body();
+    const figure = `/figures/${createHash('sha256').update(png).digest('hex')}.png`;
+    const query = 'Find the synthetic figure';
+    const source = 'https://fixture.example/diagram.pdf';
+    const zava = { id: 'zava', label: 'Zava' };
+    const synthetic = { id: 'synthetic', label: 'Synthetic diagrams', sourceHosts: ['fixture.example'] };
+    await page.route('**/api/scenarios*', route => {
+      const switched = new URL(route.request().url()).searchParams.get('industry') === synthetic.id;
+      const s11 = catalog.scenarios.find(item => item.id === 'S11');
+      const scenarios = switched ? [{ ...s11, sampleQuery: query, demoPresets: [{ query, label: query }],
+        sample: { ...s11.sample, available: true, curatedQueries: [query] } }] : catalog.scenarios;
+      return route.fulfill({ json: { ...catalog, industry: switched ? synthetic : zava, industries: [zava, synthetic], scenarios } });
+    });
+    await page.route(`**${figure}`, route => route.fulfill({ body: png, contentType: 'image/png' }));
+    const hit = { id: 'diagram-1', title: 'Synthetic diagram', snippet: 'Fixture text.', page: 7, url: source, thumbnailUrl: figure,
+      document: { figureCaption: 'Synthetic blue hat' } };
+    await page.route('**/api/demo/run', route => route.fulfill({ json: { query, scenarioId: 'S11', mode: 'sample', executionStatus: 'success',
+      baseline: { status: 'success', kind: 'metadata', hits: [] },
+      enhanced: { status: 'success', kind: 'gallery', hits: [hit] }, comparison: {} } }));
+    await page.goto(origin);
+    await page.selectOption('#industry', synthetic.id);
+    await page.waitForFunction(() => document.querySelector('#query').value === 'Find the synthetic figure');
+    await page.locator('#search').click();
+    const image = page.getByRole('img', { name: 'Synthetic blue hat' });
+    await image.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector('.evidence-figure img')?.naturalWidth > 0);
+    assert.match(await page.locator('figcaption').textContent(), /Synthetic blue hat/);
+    const link = page.getByRole('link', { name: /Open source document.*page 7/ });
+    assert.equal(await link.getAttribute('href'), `${source}#page=7`);
+    await link.focus();
+    await page.keyboard.press('Tab');
+    const open = page.getByRole('button', { name: 'Synthetic diagram' });
+    assert.ok(await open.evaluate(button => button === document.activeElement));
+    await page.keyboard.press('Enter');
+    assert.ok(await page.locator('#drawer').isVisible());
+    await page.keyboard.press('Escape');
+    assert.ok(await open.evaluate(button => button === document.activeElement));
+  } finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
 
 test('studio desktop/mobile comparisons, keyboard, reset and late response isolation', { timeout: 180000 }, async () => {
   const server = await createLocalServer({ env: {} });

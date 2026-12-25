@@ -3,7 +3,7 @@
 ## Application and scope
 
 Foundry IQ Demo Studio is the only application in this repository: a compact S01–S11 BEFORE/AFTER retrieval comparison,
-deployed to Vercel as static files plus four Search-only Functions, and in parallel to one Azure App Service Linux web app
+deployed to Vercel as static files plus Search-only API Functions and an allowlisted figure Function, and in parallel to one Azure App Service Linux web app
 that serves the same build with `scripts/serve.mjs`. Azure AI Search (Foundry IQ) is the only runtime dependency, reached
 with a query key or, on App Service, the web app's managed identity. Do not add a second app, a framework, a bundler or
 another hosting target.

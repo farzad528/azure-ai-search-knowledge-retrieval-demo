@@ -33,8 +33,9 @@ same handler) from one origin, and Live sends the same calls with a managed iden
 | `scripts/` | Build, local and App Service server, App Service deployment, artifact validation, test suites and the README screenshot capture |
 | `docs/` | This guide and the README screenshots |
 
-The API has four routes: `GET /api/scenarios`, `GET /api/health` (also `/healthz`), `POST /api/demo/prepare` and
-`POST /api/demo/run`. Private bindings and attestations exist only inside the built server bundle.
+The comparison API has four routes: `GET /api/scenarios`, `GET /api/health` (also `/healthz`), `POST /api/demo/prepare` and
+`POST /api/demo/run`. `GET /figures/<sha256>.png` serves only allowlisted figures from an enabled private overlay.
+Private bindings and attestations exist only inside the built server bundle.
 
 AFTER S08 draws each graph statement's returned rows as an entity graph and AFTER S09 draws the topic hierarchy as a topic
 map (`assets/graph-viz.mjs`). The entity graph shows each entity once per role and name and each relationship once per
@@ -82,7 +83,7 @@ npm run dev        # npm run build, then npm start on http://localhost:3000
 - Without private inputs, `npm run build` creates the **public Sample-only app**: the recorded Zava Sample in five
   languages, Live unavailable (no index is attested) and no industries. It needs no Azure resources or keys.
 - `npm start` serves an existing `dist/vercel` on `127.0.0.1:$PORT` (default 3000) the way Vercel does: static files
-  with the `vercel.json` headers, and the four API routes. Restart after rebuilding. `HOST` changes the bind address.
+  with the `vercel.json` headers, and the comparison and figure routes. Restart after rebuilding. `HOST` changes the bind address.
 - `npm run build` and `npm start` read `.env.local` if it exists (ignored by Git; see `.env.example`). A private
   build needs the `STUDIO_PRIVATE_*` paths below; Live locally also needs the Live variables.
 - Text files are checked out with LF line endings on every platform (`.gitattributes`), as in CI and on Vercel; the
@@ -406,8 +407,8 @@ licenses and applicability come from the Industry datasets contract
 | `energy` | Energy & utilities | `foundry-iq-energy` | S01–S10 |
 
 - Industry demos are English-only: the language setting is disabled with a note.
-  S11 (images) stays with the Zava store unless an industry is a product-image
-  catalog with an image binding (see “Product-image industries” below).
+  Industry S11 requires a private image binding. The optional `fashion` demo
+  does not display product photos; a private overlay can include reviewed document figures.
 - **Industry S08/S09** run native Foundry IQ entity-graph and topic-graph search
   on a dedicated graph Search service (`lib/industry-graph.mjs`), reached only
   through `AZURE_SEARCH_GRAPH_ENDPOINT` and `AZURE_SEARCH_GRAPH_QUERY_KEY` with the
@@ -518,6 +519,56 @@ and read-only queries for local verification. If an index is rebuilt (for
 example `foundry-iq-energy`), its ETag changes: re-attest, rebuild and
 re-record. The query key reads these public-domain indexes too.
 
+### Private industry overlays and local staging
+
+Set `STUDIO_PRIVATE_INDUSTRY_OVERLAY` to a version 1 JSON file stored outside
+the repository. It adds new industries only and cannot replace `zava`, a
+built-in industry, or an existing recording, note or graph contract. List
+every overlay ID in `STUDIO_INDUSTRIES` along with any built-in industries
+you want to enable. Use the usual private Zava and industry binding and attestation
+files; Live graph preparation also needs the dedicated graph bindings and
+attestations. The overlay does not contain credentials or index names.
+
+| JSON key | Format |
+| --- | --- |
+| `version` | `1`. |
+| `industries` | Array of new catalog entries shaped like entries in `config/studio-industries.json`; IDs are 2–32 lowercase ASCII letters. `scenarioTitles` and `scenarioDescriptions` can override copy by scenario ID. |
+| `recordings` | Map keyed by `<industry>\|en\|<scenario>\|<exact question>`, in the existing `studio-recorded.json` entry format. Include a per-entry `recordedAt` (`YYYY-MM-DD`). |
+| `notes` | Object with `entries` and optional `highlights` maps using the same keys and shapes as `studio-notes.json`. |
+| `graph` | Map keyed by industry ID, in the `studio-industry-graph.json` `industries` format. S08/S09 questions must match the catalog even if no Live graph binding is supplied. Graph indexes and their provenance must be built from text only, without S11 figures. |
+| `figures` | Map from industry ID to `{ "<lowercase SHA-256 of PNG bytes>": "<base64 PNG bytes>" }`. Use rights-cleared, non-interlaced PNGs up to 200 KiB and 4 megapixels each. |
+
+For document figures, set `defaults.S11.scope` to a dedicated non-primary
+variant such as `"variant eq 'figure'"`. Both S11 arms still require `scope eq
+'public'`. Standard text retrieval uses `variant eq 'primary'`, and S10
+excludes the S11 variant explicitly while retaining its Read/Layout filters.
+The attested S11 index supplies a retrievable `Edm.String` `figureAsset`
+containing the bare hash. Supply a positive integer `page`, a citation `url`
+on a reviewed source host and an optional `figureCaption`. Preserve those
+fields in recordings but remove any derived `thumbnailUrl`: the server creates
+it from the industry allowlist for S11 only. The hash is an identifier, not
+authentication. Anyone with access to the running app can fetch an allowlisted
+image; stage only data cleared for that audience. No figures are written to
+the static public tree or to `config/`.
+
+To stage locally, set the private inputs (for example via `.env.local`), keep
+`LIVE_ENABLED=false`, then run:
+
+```powershell
+$env:STUDIO_PRIVATE_INDUSTRY_OVERLAY = '<private>\industry-overlay.json'
+$env:STUDIO_INDUSTRIES = '<overlay-id>'
+npm run build
+npm start
+```
+
+The existing server binds to loopback by default. Use **Sample** for recorded
+comparisons, including overlay S08/S09 when Live graph credentials are absent.
+Live still fails closed. A build without the overlay keeps the built-in
+catalog and has no figures. The existing `vercel-build.mjs --pack` command
+can include this file in `STUDIO_PRIVATE_BUNDLE` when the entire compressed
+bundle fits the existing Vercel environment limit; if it doesn't, use local
+staging. Packing and staging do not authorize deployment.
+
 ### Product-image industries (S11) and the Fashion Product Images dataset
 
 The industry framework supports a product-image catalog with S05 (facets,
@@ -572,8 +623,8 @@ or `sourceId` field, so the industry select list omits them; hits fall back to
   Vision limit) runs text-to-image. Every hit must carry the bound
   `imageModel`, `imageModelVersion`, `imageDimensions` and `imageManifestHash`,
   or the arm fails with `studio_image_corpus_mismatch`.
-- **No product photos are shown.** The repository and the build contain no
-  dataset images, the server drops `thumbnailUrl` from every industry hit, and
+- **No product photos are shown.** The repository and the fashion build contain no
+  fashion photos, the server drops `thumbnailUrl` from incoming fashion hits, and
   the build fails if a recording references a product photo. Results show the
   product name and labels only. Showing photos at runtime from the operator's
   own Blob storage is not implemented: the container is private (managed
@@ -622,8 +673,8 @@ about 250–370 ms each once warm (about 1 s on a cold first call).
 ## Azure App Service
 
 The production host: the Vercel production domain redirects here (see [Build and deploy](#build-and-deploy)). One Linux web app (Node 26) runs
-`scripts/serve.mjs`, which serves the same `dist/vercel` build (the static UI with the same CSP and headers, and the four
-API routes) from one origin. Live uses the web app's **system-assigned managed identity** instead of query keys. The site
+`scripts/serve.mjs`, which serves the same `dist/vercel` build (static UI, comparison API and figure route with the same CSP and
+headers) from one origin. Live uses the web app's **system-assigned managed identity** instead of query keys. The site
 is public with the app's rate limit, and the deployment (SCM) endpoint accepts only the corporate network. Deployment uses
 your own Microsoft Entra sign-in in the Azure CLI, so no service principal, publishing credential or secret is needed.
 Provisioning, role assignments, deployments, network changes and cleanup each need the owner's explicit approval.

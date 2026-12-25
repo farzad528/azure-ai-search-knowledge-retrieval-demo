@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { illustrationPng } from './generate-studio.mjs';
 import { studioScenarios } from '../lib/studio.mjs';
-import { filterFields, isFacet, isOrderBy, isScoringParameter } from '../lib/industry.mjs';
+import { filterFields, isFacet, isImageScope, isOrderBy, isScoringParameter } from '../lib/industry.mjs';
+import { mergeIndustryOverlay, readIndustryOverlay } from './industry-overlay.mjs';
 import { evidenceHighlightProblems, evidenceNoteProblems, expectedAnswerProblems } from '../lib/evidence-note.mjs';
 import { snippetRanges } from '../assets/display.mjs';
 import { SEARCH_API_VERSION } from '../config/studio-live.mjs';
@@ -168,6 +169,10 @@ export function checkIndustryCatalog(catalog, enabled, attestations, bindings) {
       if (!industry.boostSubtypes.includes(subtype) || parametersProblem(subtype, parameters)) problems.push(`${id}: default scoring parameters for ${subtype}`);
     }
     if (industry.scenarios.includes('S11') && !bindings.industries[id].image) problems.push(`${id}: S11 needs a private image binding`);
+    if (industry.defaults?.S11?.scope !== undefined && (!industry.scenarios.includes('S11') || !isImageScope(industry.defaults.S11.scope))) problems.push(`${id}: invalid S11 variant scope`);
+    for (const [scenario, title] of Object.entries(industry.scenarioTitles || {})) {
+      if (!industry.scenarios.includes(scenario) || typeof title !== 'string' || !title.trim()) problems.push(`${id}: invalid scenario title override`);
+    }
     if (industry.scenarios.includes('S10') && !/^[a-f0-9]{64}$/.test(industry.defaults?.S10?.sourceHash || '')) problems.push(`${id}: default S10 document`);
     if (!industry.sourceHosts?.length || industry.sourceHosts.some(host => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host))) problems.push(`${id}: source hosts`);
   }
@@ -258,11 +263,11 @@ async function verifyPublic(liveConfig, attestations, recorded, notes) {
   return matrix;
 }
 
-async function verifyOffline(liveConfig, attestations, industries = { enabled: [] }) {
+async function verifyOffline(liveConfig, attestations, industries, recorded, notes) {
   const graphEnv = industries.graph ? { AZURE_SEARCH_GRAPH_ENDPOINT: `https://${industries.graph.service}.search.windows.net`, AZURE_SEARCH_GRAPH_QUERY_KEY: 'OfflineGraphVerificationPlaceholder00' } : {};
-  const { createVercelApp } = await import(pathToFileURL(join(root, 'lib', 'vercel-app.mjs')));
+  const { createVercelApp } = await import(pathToFileURL(join(industries.overlayIds ? join(out, 'server') : root, 'lib', 'vercel-app.mjs')));
   const { LIVE_SCENARIOS } = await import(pathToFileURL(join(root, 'lib', 'search-adapter.mjs')));
-  const app = createVercelApp({ liveConfig, attestations, industries, log: () => {},
+  const app = createVercelApp({ liveConfig, attestations, industries, recorded: industries.overlayIds ? recorded : undefined, notes: industries.overlayIds ? notes : undefined, log: () => {},
     fetchUpstream: () => { throw new Error('Offline build verification must not call Azure.'); } });
   const env = { LIVE_ENABLED: 'true', AZURE_SEARCH_ENDPOINT: `https://${attestations.service}.search.windows.net`, AZURE_SEARCH_QUERY_KEY: 'OfflineBuildVerificationPlaceholder0000', ...graphEnv };
   const origin = 'https://build.invalid';
@@ -283,6 +288,16 @@ async function verifyOffline(liveConfig, attestations, industries = { enabled: [
   for (const industry of industries.enabled) {
     const scenarios = await (await app.handle('scenarios', new Request(`${origin}/api/scenarios?industry=${industry}`), env)).json();
     if (!Array.isArray(scenarios.scenarios) || !scenarios.scenarios.length) throw new Error(`${industry}: industry catalog unavailable: ${JSON.stringify(scenarios).slice(0, 300)}`);
+    if (industries.overlayIds?.includes(industry)) {
+      const staged = await (await app.handle('scenarios', new Request(`${origin}/api/scenarios?industry=${industry}`))).json();
+      for (const item of staged.scenarios) {
+        if (!item.sample.available) continue;
+        const query = item.sample.curatedQueries[0];
+        const response = await app.handle('run', new Request(`${origin}/api/demo/run`, { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ industry, scenarioId: item.id, mode: 'sample', query, topK: 10 }) }));
+        if (!response.ok || !(await response.json()).recorded) throw new Error(`${industry}:${item.id} offline Sample replay failed.`);
+      }
+    }
     for (const item of scenarios.scenarios) {
       // Industry graph scenarios are attested when this build binds the industry graph; otherwise they stay visibly not configured.
       if (['S08', 'S09'].includes(item.id) && !industries.graph?.industries?.[industry]) {
@@ -358,6 +373,7 @@ export const API_ROUTES = Object.freeze([
   { file: 'api/health.mjs', route: 'health', verb: 'GET' },
   { file: 'api/demo/prepare.mjs', route: 'prepare', verb: 'POST' },
   { file: 'api/demo/run.mjs', route: 'run', verb: 'POST' },
+  { file: 'api/figures/[asset].mjs', route: 'figure', verb: 'GET' },
 ]);
 
 /** Source of a Function entry point that hands one route to the built server app. */
@@ -380,10 +396,13 @@ export const AZURE_APP_ORIGIN = 'https://foundry-iq-demo-studio.azurewebsites.ne
 /** vercel.json: security headers, routes and Function limits shared by manual and Git deployments. */
 export function vercelConfig({ outputDirectory, serverFiles, git = false }) {
   return {
-    ...(git ? { installCommand: 'npm ci', buildCommand: 'npm run build:vercel' } : {}),
+    // This branch is for offline staging; other branches retain their existing deployment behavior.
+    ...(git ? { installCommand: 'npm ci', buildCommand: 'npm run build:vercel',
+      git: { deploymentEnabled: { 'farzad528-private-industry-overlay': false } } } : {}),
     framework: null, outputDirectory, cleanUrls: false,
     functions: { 'api/**/*.mjs': { maxDuration: 60, includeFiles: serverFiles } },
-    rewrites: [{ source: '/healthz', destination: '/api/health' }, { source: '/about', destination: '/about.html' }],
+    rewrites: [{ source: '/healthz', destination: '/api/health' }, { source: '/about', destination: '/about.html' },
+      { source: '/figures/:asset', destination: '/api/figures/:asset' }],
     // The first matching redirect wins: retired page paths still land on the demo, then every path on the production
     // domain, the root included, moves to Azure with a 308 (Vercel passes the query string through). The catch-all uses
     // "(.*)": Vercel compiles "/:path*" to a pattern that matches every path except "/", so the root kept serving Vercel.
@@ -417,9 +436,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const bindingsPath = process.env.STUDIO_PRIVATE_BINDINGS;
   const attestationsPath = process.env.STUDIO_PRIVATE_ATTESTATIONS;
   const graphPath = process.env.STUDIO_PRIVATE_GRAPH;
+  const overlayPath = process.env.STUDIO_PRIVATE_INDUSTRY_OVERLAY;
   // Public build: no private bindings at all. Live stays unavailable (no attested index), industries are omitted and the
   // recorded Zava Sample works in every language. A partial set of private variables is a configuration error.
-  const publicBuild = ![bindingsPath, attestationsPath, graphPath, process.env.STUDIO_INDUSTRIES].some(Boolean);
+  const publicBuild = ![bindingsPath, attestationsPath, graphPath, process.env.STUDIO_INDUSTRIES, overlayPath].some(Boolean);
   if (!publicBuild && ![bindingsPath, attestationsPath, graphPath].every(path => path && existsSync(path))) {
     throw new Error('Set STUDIO_PRIVATE_BINDINGS, STUDIO_PRIVATE_ATTESTATIONS and STUDIO_PRIVATE_GRAPH to the private studio-live-config.json, search-schema-attestations.json and native-graph-binding.json files, or none of them for the public Sample-only build.');
   }
@@ -429,15 +449,27 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     : transformBindings(JSON.parse(readFileSync(bindingsPath, 'utf8')), fullAttestations, JSON.parse(readFileSync(graphPath, 'utf8')));
   // Industry demos stay out of a build unless STUDIO_INDUSTRIES lists them (comma-separated industry IDs).
   const enabledIndustries = (process.env.STUDIO_INDUSTRIES || '').split(',').map(item => item.trim()).filter(Boolean);
-  const industryCatalog = JSON.parse(readFileSync('config/studio-industries.json', 'utf8'));
+  const jsonConfig = (name, fallback) => {
+    const path = `config/studio-${name}.json`;
+    return fallback && !existsSync(path) ? fallback : JSON.parse(readFileSync(path, 'utf8'));
+  };
+  const { catalog: industryCatalog, recorded, notes, graph: industryGraphConfig, figures, overlayIds } = mergeIndustryOverlay({
+    catalog: jsonConfig('industries'), recorded: jsonConfig('recorded', { entries: {} }),
+    notes: jsonConfig('notes', { entries: {} }), graph: jsonConfig('industry-graph'),
+  }, overlayPath ? readIndustryOverlay(overlayPath) : undefined, enabledIndustries);
   const industryPath = process.env.STUDIO_PRIVATE_INDUSTRIES;
   if (enabledIndustries.length && !(industryPath && existsSync(industryPath))) throw new Error('STUDIO_INDUSTRIES requires STUDIO_PRIVATE_INDUSTRIES (the private industry-bindings.json).');
   const industryBindings = industryBindingsFrom(enabledIndustries.length ? JSON.parse(readFileSync(industryPath, 'utf8')) : null, fullAttestations, enabledIndustries, used);
   const attestations = reduceAttestations(fullAttestations, used);
   const industryProblems = checkIndustryCatalog(industryCatalog, enabledIndustries, attestations, industryBindings);
+  for (const id of Object.keys(figures)) {
+    const schema = attestations.entries.find(entry => entry.index === industryBindings.industries[id].index)?.schema;
+    if (!schema?.fields.some(field => field.name === 'figureAsset' && field.type === 'Edm.String' && field.retrievable !== false)) {
+      industryProblems.push(`${id}: figures need a retrievable Edm.String figureAsset field`);
+    }
+  }
   if (industryProblems.length) throw new Error(`Industry catalog check failed:\n${industryProblems.join('\n')}`);
   // Recorded Sample (verified Live responses, request IDs removed) must cover every scenario in every language.
-  const recorded = existsSync('config/studio-recorded.json') ? JSON.parse(readFileSync('config/studio-recorded.json', 'utf8')) : { entries: {} };
   const missingSamples = LANGUAGES.flatMap(language => Array.from({ length: 11 }, (_, i) => `S${String(i + 1).padStart(2, '0')}`)
     .filter(id => !Object.values(recorded.entries).some(entry => entry.language === language && entry.scenarioId === id)).map(id => `${language}:${id}`));
   if (missingSamples.length && process.env.STUDIO_RECORDED_OPTIONAL !== '1') throw new Error(`Recorded Sample coverage is incomplete: ${missingSamples.join(', ')}`);
@@ -447,7 +479,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (/"request-id":"(?!removed)/.test(recordedText) || /search\.windows\.net/.test(recordedText.split('<your-search-service>.search.windows.net').join(''))) {
     throw new Error('Recorded Sample API logs must use the host placeholder and contain no request IDs.');
   }
-  const notes = existsSync('config/studio-notes.json') ? JSON.parse(readFileSync('config/studio-notes.json', 'utf8')) : { entries: {} };
   notes.answers = JSON.parse(readFileSync('config/studio-answers.json', 'utf8'));
   const reviewOptions = { optional: process.env.STUDIO_NOTES_OPTIONAL === '1' };
   const noteProblems = [...evidenceNoteProblems(notes, recorded, reviewOptions), ...expectedAnswerProblems(notes, recorded, reviewOptions),
@@ -465,14 +496,15 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const recordingProblems = industryRecordingProblems(industryCatalog, enabledIndustries, recorded);
   if (recordingProblems.length) throw new Error(`Invalid industry recordings:\n${recordingProblems.join('\n')}`);
   // Industry graph (S08/S09): optional private binding plus the graph service's attested schemas.
-  const industryGraphConfig = JSON.parse(readFileSync('config/studio-industry-graph.json', 'utf8'));
   const industryGraphPath = process.env.STUDIO_PRIVATE_INDUSTRY_GRAPH, graphAttestationPath = process.env.STUDIO_PRIVATE_INDUSTRY_GRAPH_ATTESTATIONS;
   if (industryGraphPath && !(existsSync(industryGraphPath) && graphAttestationPath && existsSync(graphAttestationPath))) throw new Error('STUDIO_PRIVATE_INDUSTRY_GRAPH requires STUDIO_PRIVATE_INDUSTRY_GRAPH_ATTESTATIONS.');
   const industryGraph = industryGraphPath ? industryGraphFrom(JSON.parse(readFileSync(industryGraphPath, 'utf8')), JSON.parse(readFileSync(graphAttestationPath, 'utf8')), enabledIndustries, industryGraphConfig) : undefined;
-  const graphPresetProblems = industryGraphPresetProblems(industryCatalog, industryGraphConfig, Object.keys(industryGraph?.industries || {}));
+  const graphPresetProblems = industryGraphPresetProblems(industryCatalog, industryGraphConfig, [...new Set([...Object.keys(industryGraph?.industries || {}), ...overlayIds])]);
   if (graphPresetProblems.length) throw new Error(`Industry graph presets don't match:\n${graphPresetProblems.join('\n')}`);
-  const industries = { enabled: enabledIndustries, bindings: industryBindings, ...(industryGraph ? { graph: industryGraph } : {}) };
-  const matrix = publicBuild ? await verifyPublic(liveConfig, attestations, recorded, notes) : await verifyOffline(liveConfig, attestations, industries);
+  const industries = { enabled: enabledIndustries, bindings: industryBindings, ...(industryGraph ? { graph: industryGraph } : {}),
+    ...(overlayIds.length ? { overlayIds, figures } : {}) };
+  const matrix = publicBuild ? await verifyPublic(liveConfig, attestations, recorded, notes)
+    : overlayIds.length ? [] : await verifyOffline(liveConfig, attestations, industries);
 
   rmSync(out, { recursive: true, force: true });
   // Public, static UI. There is no source download route.
@@ -508,6 +540,15 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const path of [...SERVER_MODULES, ...serverConfigFiles()]) {
     mkdirSync(dirname(join(out, 'server', path)), { recursive: true });
     copyFileSync(path, join(out, 'server', path));
+  }
+  if (overlayIds.length) {
+    write('server/config/studio-industries.json', JSON.stringify(industryCatalog));
+    write('server/config/studio-industry-graph.json', JSON.stringify(industryGraphConfig));
+    try { matrix.push(...await verifyOffline(liveConfig, attestations, industries, recorded, notes)); }
+    catch (error) {
+      rmSync(out, { recursive: true, force: true });
+      throw error;
+    }
   }
   write('server/private-data.mjs', '// PRIVATE server-only bindings and schema attestations. Never serve or publish.\n'
     + `export const liveConfig = ${JSON.stringify(liveConfig)};\nexport const attestations = ${JSON.stringify(attestations)};\nexport const industries = ${JSON.stringify(industries)};\n`);

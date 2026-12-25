@@ -17,8 +17,9 @@ for (const path of ['vercel.json', 'package.json', '.vercelignore', 'server/app.
   'api/scenarios.mjs', 'api/health.mjs', 'api/demo/prepare.mjs', 'api/demo/run.mjs', 'public/index.html', 'public/about.html', 'public/404.html',
   'public/assets/client.mjs', 'public/assets/graph-viz.mjs', 'public/assets/studio-guide.mjs', 'public/assets/foundry.svg', 'public/favicon.ico']) assert.ok(existsSync(join(dir, path)), `missing ${path}`);
 
-// Security headers and routing: CSP without inline scripts, no framing, HSTS; the four API functions only.
+// Security headers and routing: CSP without inline scripts, no framing, HSTS; only the allowlisted Functions.
 const vercel = JSON.parse(readFileSync(join(dir, 'vercel.json'), 'utf8'));
+const functions = files(dir, 'api').sort();
 const headers = Object.fromEntries(vercel.headers[0].headers.map(({ key, value }) => [key, value]));
 assert.equal(vercel.headers[0].source, '/(.*)');
 assert.match(headers['Content-Security-Policy'], /default-src 'none'; script-src 'self';/);
@@ -27,13 +28,13 @@ assert.match(headers['Content-Security-Policy'], /frame-ancestors 'none'/);
 assert.equal(headers['X-Frame-Options'], 'DENY');
 assert.equal(headers['X-Content-Type-Options'], 'nosniff');
 assert.match(headers['Strict-Transport-Security'], /max-age=\d+/);
-assert.deepEqual(files(dir, 'api').sort(), ['api/demo/prepare.mjs', 'api/demo/run.mjs', 'api/health.mjs', 'api/scenarios.mjs']);
+assert.deepEqual(functions, ['api/demo/prepare.mjs', 'api/demo/run.mjs', 'api/figures/[asset].mjs', 'api/health.mjs', 'api/scenarios.mjs']);
 
 // Public output: static files only, no server modules, private data, source archives or inline scripts.
 const publicFiles = files(join(dir, 'public'));
 assert.ok(publicFiles.every(path => !/^(?:server|lib|config)\/|\.zip$|private|attestation/i.test(path)), 'public/ contains server-only files');
 // Industry product photos are never bundled (their rights aren't cleared).
-assert.ok(publicFiles.every(path => !path.startsWith('datasets/')), 'public/ contains industry dataset files');
+assert.ok(publicFiles.every(path => !/^(?:datasets|figures)\//.test(path)), 'public/ contains industry dataset files');
 for (const page of publicFiles.filter(path => path.endsWith('.html'))) {
   const html = readFileSync(join(dir, 'public', page), 'utf8');
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)|\son[a-z]+=|javascript:/i, `${page} has an inline script or handler`);
@@ -58,9 +59,14 @@ try {
   const page = await fetch(`${origin}/`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
-  assert.ok((await page.text()).includes('id="scenario"'));
+  const html = await page.text();
+  assert.ok(html.includes('id="scenario"'));
   const catalog = await (await fetch(`${origin}/api/scenarios`)).json();
   assert.equal(catalog.scenarios.length, 11);
+  if (html.includes('<meta name="studio-industries" content="">')) {
+    assert.equal(catalog.industries, undefined, 'the public build has no industry selector');
+    assert.equal((await fetch(`${origin}/figures/${'a'.repeat(64)}.png`)).status, 404);
+  }
   const s03 = catalog.scenarios.find(item => item.id === 'S03');
   const run = await fetch(`${origin}/api/demo/run`, { method: 'POST', headers: { 'content-type': 'application/json', origin },
     body: JSON.stringify({ scenarioId: 'S03', mode: 'sample', query: s03.demoPresets[0].query, topK: 10, language: 'en' }) });
@@ -72,4 +78,4 @@ try {
   server.closeAllConnections();
   server.close();
 }
-process.stdout.write(`Artifact valid: ${publicFiles.length} public files, 4 API functions, security headers and CSP, recorded Sample served locally; no Azure calls performed.\n`);
+process.stdout.write(`Artifact valid: ${publicFiles.length} public files, ${functions.length} Functions, security headers and CSP, recorded Sample served locally; no Azure calls performed.\n`);
